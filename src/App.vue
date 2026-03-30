@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
 
 interface RecentFile {
   path: string
@@ -10,6 +10,12 @@ interface RecentFile {
 interface AppSettings {
   theme: string
   fontSize: number
+}
+
+interface SearchResult {
+  index: number
+  start: number
+  end: number
 }
 
 const content = ref('')
@@ -23,8 +29,21 @@ const settings = ref<AppSettings>({ theme: 'light', fontSize: 14 })
 const showSettings = ref(false)
 const isDragging = ref(false)
 
+// 查找替换相关状态
+const showSearchPanel = ref(false)
+const searchText = ref('')
+const replaceText = ref('')
+const matchCase = ref(false)
+const currentMatchIndex = ref(0)
+const matches = ref<SearchResult[]>([])
+
+// 字数统计
 const charCount = computed(() => content.value.length)
 const lineCount = computed(() => content.value.split('\n').length)
+const chineseCharCount = computed(() => (content.value.match(/[\u4e00-\u9fa5]/g) || []).length)
+const englishCharCount = computed(() => (content.value.match(/[a-zA-Z]/g) || []).length)
+const digitCount = computed(() => (content.value.match(/\d/g) || []).length)
+const paragraphCount = computed(() => content.value.split(/\n\s*\n/).filter(p => p.trim()).length)
 
 const applyTheme = (theme: string) => {
   document.documentElement.setAttribute('data-theme', theme)
@@ -202,6 +221,113 @@ const handleDrop = async (e: DragEvent) => {
     }
   }
 }
+
+// 查找替换功能
+const performSearch = () => {
+  if (!searchText.value) {
+    matches.value = []
+    currentMatchIndex.value = 0
+    return
+  }
+  
+  const flags = matchCase.value ? 'g' : 'gi'
+  const regex = new RegExp(searchText.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags)
+  const results: SearchResult[] = []
+  let match
+  
+  while ((match = regex.exec(content.value)) !== null) {
+    results.push({
+      index: results.length,
+      start: match.index,
+      end: match.index + match[0].length
+    })
+  }
+  
+  matches.value = results
+  if (results.length > 0 && currentMatchIndex.value >= results.length) {
+    currentMatchIndex.value = 0
+  }
+}
+
+const goToNextMatch = () => {
+  if (matches.value.length === 0) return
+  currentMatchIndex.value = (currentMatchIndex.value + 1) % matches.value.length
+  scrollToCurrentMatch()
+}
+
+const goToPrevMatch = () => {
+  if (matches.value.length === 0) return
+  currentMatchIndex.value = (currentMatchIndex.value - 1 + matches.value.length) % matches.value.length
+  scrollToCurrentMatch()
+}
+
+const scrollToCurrentMatch = () => {
+  const textarea = document.querySelector('.editor-textarea') as HTMLTextAreaElement
+  if (textarea && matches.value[currentMatchIndex.value]) {
+    const match = matches.value[currentMatchIndex.value]
+    textarea.focus()
+    textarea.setSelectionRange(match.start, match.end)
+  }
+}
+
+const replaceCurrent = () => {
+  if (matches.value.length === 0 || !matches.value[currentMatchIndex.value]) return
+  
+  const match = matches.value[currentMatchIndex.value]
+  content.value = content.value.slice(0, match.start) + replaceText.value + content.value.slice(match.end)
+  
+  isModified.value = true
+  performSearch()
+}
+
+const replaceAll = () => {
+  if (matches.value.length === 0) return
+  
+  const flags = matchCase.value ? 'g' : 'gi'
+  const regex = new RegExp(searchText.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags)
+  content.value = content.value.replace(regex, replaceText.value)
+  
+  isModified.value = true
+  performSearch()
+  statusMessage.value = `已替换 ${matches.value.length} 处匹配`
+}
+
+const toggleSearchPanel = () => {
+  showSearchPanel.value = !showSearchPanel.value
+  if (showSearchPanel.value) {
+    setTimeout(() => {
+      const input = document.querySelector('.search-input') as HTMLInputElement
+      input?.focus()
+    }, 100)
+  }
+}
+
+// 键盘快捷键
+const handleKeydown = (e: KeyboardEvent) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+    e.preventDefault()
+    toggleSearchPanel()
+  }
+  if (e.key === 'Escape' && showSearchPanel.value) {
+    showSearchPanel.value = false
+  }
+}
+
+watch(searchText, () => {
+  performSearch()
+})
+
+watch(matchCase, () => {
+  performSearch()
+})
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+})
 </script>
 
 <template>
@@ -224,6 +350,8 @@ const handleDrop = async (e: DragEvent) => {
       <button class="toolbar-btn" @click="handleOpenFile">打开</button>
       <button class="toolbar-btn" @click="handleSaveFile">保存</button>
       <button class="toolbar-btn" @click="handleSaveAs">另存为</button>
+      <div class="toolbar-divider"></div>
+      <button class="toolbar-btn" @click="toggleSearchPanel">查找替换 (Ctrl+F)</button>
       <div class="toolbar-divider"></div>
       <button class="toolbar-btn" @click="showSettings = true">设置</button>
     </div>
@@ -255,6 +383,48 @@ const handleDrop = async (e: DragEvent) => {
         <div class="editor-header">
           {{ currentFileName }}{{ isModified ? ' (已修改)' : '' }}
         </div>
+        
+        <div class="search-panel" :class="{ open: showSearchPanel }">
+          <div class="search-row">
+            <div class="search-input-group">
+              <input 
+                v-model="searchText"
+                type="text"
+                class="search-input"
+                placeholder="查找..."
+              />
+              <span class="search-count">
+                {{ matches.length > 0 ? `${currentMatchIndex + 1} / ${matches.length}` : '0 / 0' }}
+              </span>
+            </div>
+            <div class="search-buttons">
+              <button class="search-btn" @click="goToPrevMatch" :disabled="matches.length === 0">上一个</button>
+              <button class="search-btn" @click="goToNextMatch" :disabled="matches.length === 0">下一个</button>
+            </div>
+          </div>
+          <div class="search-row">
+            <div class="search-input-group">
+              <input 
+                v-model="replaceText"
+                type="text"
+                class="search-input"
+                placeholder="替换为..."
+              />
+            </div>
+            <div class="search-buttons">
+              <button class="search-btn" @click="replaceCurrent" :disabled="matches.length === 0">替换</button>
+              <button class="search-btn primary" @click="replaceAll" :disabled="matches.length === 0">全部替换</button>
+            </div>
+          </div>
+          <div class="search-options">
+            <label class="search-option">
+              <input type="checkbox" v-model="matchCase" />
+              <span>区分大小写</span>
+            </label>
+          </div>
+          <button class="search-close" @click="toggleSearchPanel">✕</button>
+        </div>
+        
         <div 
           class="editor-area"
           @dragover="handleDragOver"
@@ -278,7 +448,11 @@ const handleDrop = async (e: DragEvent) => {
       <span class="status-message">{{ statusMessage }}</span>
       <div class="status-info">
         <span>字符: {{ charCount }}</span>
+        <span>中文: {{ chineseCharCount }}</span>
+        <span>英文: {{ englishCharCount }}</span>
+        <span>数字: {{ digitCount }}</span>
         <span>行数: {{ lineCount }}</span>
+        <span>段落: {{ paragraphCount }}</span>
         <span>编码: UTF-8</span>
       </div>
     </div>
