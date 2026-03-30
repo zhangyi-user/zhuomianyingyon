@@ -379,3 +379,196 @@ body {
   font-size: 48px;
   margin-bottom: 16px;
 }
+
+.find-replace-panel {
+  position: fixed;
+  top: 80px;
+  right: -360px;
+  width: 360px;
+  background-color: var(--bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: -2px 4px 12px var(--shadow-color);
+  transition: right 0.3s ease;
+  z-index: 1001;
+}
+
+.find-replace-panel.open {
+  right: 16px;
+}
+
+.find-replace-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--hover-color);
+  border-radius: 8px 8px 0 0;
+}
+
+.find-replace-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.find-replace-close {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text-color);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.find-replace-close:hover {
+  background-color: var(--border-color);
+}
+
+.find-replace-content {
+  padding: 16px;
+}
+
+.find-replace-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.find-input,
+.replace-input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-size: 13px;
+  outline: none;
+}
+
+.find-input:focus,
+.replace-input:focus {
+  border-color: var(--primary-color);
+}
+
+.find-replace-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.find-nav-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  cursor: pointer;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.find-nav-btn:hover {
+  background-color: var(--hover-color);
+  border-color: var(--primary-color);
+}
+
+.match-counter {
+  font-size: 12px;
+  color: #888;
+  min-width: 50px;
+  text-align: center;
+}
+
+.replace-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.replace-btn:hover:not(:disabled) {
+  background-color: var(--hover-color);
+  border-color: var(--primary-color);
+}
+
+.replace-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.find-replace-options {
+  display: flex;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.option-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.option-label input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+.highlight-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px;
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: var(--font-size, 14px);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow: auto;
+  pointer-events: none;
+  color: transparent;
+  background-color: transparent;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.highlight-layer.visible {
+  opacity: 1;
+}
+
+.highlight-match {
+  background-color: rgba(255, 235, 59, 0.4);
+  border-radius: 2px;
+}
+
+[data-theme="dark"] .highlight-match {
+  background-color: rgba(255, 235, 59, 0.3);
+}
+
+.highlight-current {
+  background-color: rgba(255, 152, 0, 0.6);
+  border-radius: 2px;
+}
+
+[data-theme="dark"] .highlight-current {
+  background-color: rgba(255, 152, 0, 0.5);
+}
