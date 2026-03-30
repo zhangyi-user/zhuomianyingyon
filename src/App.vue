@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 
 interface RecentFile {
   path: string
@@ -10,6 +10,11 @@ interface RecentFile {
 interface AppSettings {
   theme: string
   fontSize: number
+}
+
+interface MatchPosition {
+  start: number
+  end: number
 }
 
 const content = ref('')
@@ -23,8 +28,43 @@ const settings = ref<AppSettings>({ theme: 'light', fontSize: 14 })
 const showSettings = ref(false)
 const isDragging = ref(false)
 
+const showFindReplace = ref(false)
+const findText = ref('')
+const replaceText = ref('')
+const matchCase = ref(false)
+const matchWholeWord = ref(false)
+const matchPositions = ref<MatchPosition[]>([])
+const currentMatchIndex = ref(-1)
+const textareaRef = ref<HTMLTextAreaElement | null>(null)
+
 const charCount = computed(() => content.value.length)
 const lineCount = computed(() => content.value.split('\n').length)
+
+const chineseCharCount = computed(() => {
+  const matches = content.value.match(/[\u4e00-\u9fa5]/g)
+  return matches ? matches.length : 0
+})
+
+const englishCharCount = computed(() => {
+  const matches = content.value.match(/[a-zA-Z]/g)
+  return matches ? matches.length : 0
+})
+
+const digitCount = computed(() => {
+  const matches = content.value.match(/[0-9]/g)
+  return matches ? matches.length : 0
+})
+
+const paragraphCount = computed(() => {
+  const paragraphs = content.value.split(/\n\s*\n/).filter(p => p.trim().length > 0)
+  return paragraphs.length
+})
+
+const findResultText = computed(() => {
+  if (findText.value === '') return ''
+  if (matchPositions.value.length === 0) return '无匹配'
+  return `${currentMatchIndex.value + 1} / ${matchPositions.value.length}`
+})
 
 const applyTheme = (theme: string) => {
   document.documentElement.setAttribute('data-theme', theme)
@@ -150,6 +190,147 @@ const handleClose = async () => {
 
 const handleContentChange = () => {
   isModified.value = true
+  if (showFindReplace.value && findText.value) {
+    performFind()
+  }
+}
+
+const toggleFindReplace = () => {
+  showFindReplace.value = !showFindReplace.value
+  if (showFindReplace.value) {
+    nextTick(() => {
+      const input = document.querySelector('.find-input') as HTMLInputElement
+      if (input) input.focus()
+    })
+  }
+}
+
+const performFind = () => {
+  matchPositions.value = []
+  currentMatchIndex.value = -1
+  
+  if (!findText.value || !content.value) return
+  
+  const text = content.value
+  const search = findText.value
+  const positions: MatchPosition[] = []
+  
+  let searchStr = search
+  let contentStr = text
+  
+  if (!matchCase.value) {
+    searchStr = searchStr.toLowerCase()
+    contentStr = contentStr.toLowerCase()
+  }
+  
+  let startIndex = 0
+  while (true) {
+    let index = contentStr.indexOf(searchStr, startIndex)
+    if (index === -1) break
+    
+    if (matchWholeWord.value) {
+      const beforeChar = index > 0 ? text[index - 1] : ' '
+      const afterChar = index + searchStr.length < text.length ? text[index + searchStr.length] : ' '
+      const isWordBoundary = /[\s\p{P}]/u.test(beforeChar) && /[\s\p{P}]/u.test(afterChar)
+      
+      if (!isWordBoundary) {
+        startIndex = index + 1
+        continue
+      }
+    }
+    
+    positions.push({
+      start: index,
+      end: index + search.length
+    })
+    startIndex = index + 1
+  }
+  
+  matchPositions.value = positions
+  if (positions.length > 0) {
+    currentMatchIndex.value = 0
+    highlightMatch(0)
+  }
+}
+
+const highlightMatch = (index: number) => {
+  if (!textareaRef.value || matchPositions.value.length === 0) return
+  
+  const match = matchPositions.value[index]
+  if (!match) return
+  
+  const textarea = textareaRef.value
+  textarea.focus()
+  textarea.setSelectionRange(match.start, match.end)
+  
+  const lineHeight = parseInt(getComputedStyle(textarea).lineHeight) || 20
+  const linesBefore = content.value.substring(0, match.start).split('\n')
+  const targetLine = linesBefore.length - 1
+  const scrollTop = targetLine * lineHeight - textarea.clientHeight / 2
+  textarea.scrollTop = Math.max(0, scrollTop)
+}
+
+const findNext = () => {
+  if (matchPositions.value.length === 0) return
+  
+  currentMatchIndex.value = (currentMatchIndex.value + 1) % matchPositions.value.length
+  highlightMatch(currentMatchIndex.value)
+}
+
+const findPrevious = () => {
+  if (matchPositions.value.length === 0) return
+  
+  currentMatchIndex.value = currentMatchIndex.value === 0 
+    ? matchPositions.value.length - 1 
+    : currentMatchIndex.value - 1
+  highlightMatch(currentMatchIndex.value)
+}
+
+const replaceCurrent = () => {
+  if (matchPositions.value.length === 0 || currentMatchIndex.value < 0) return
+  
+  const match = matchPositions.value[currentMatchIndex.value]
+  if (!match) return
+  
+  const before = content.value.substring(0, match.start)
+  const after = content.value.substring(match.end)
+  content.value = before + replaceText.value + after
+  isModified.value = true
+  
+  performFind()
+  
+  if (currentMatchIndex.value >= matchPositions.value.length) {
+    currentMatchIndex.value = 0
+  }
+  
+  if (matchPositions.value.length > 0) {
+    highlightMatch(currentMatchIndex.value)
+  }
+}
+
+const replaceAll = () => {
+  if (matchPositions.value.length === 0) return
+  
+  let newContent = content.value
+  const replacement = replaceText.value
+  const searchLen = findText.value.length
+  
+  let offset = 0
+  for (const match of matchPositions.value) {
+    const start = match.start + offset
+    const end = match.end + offset
+    newContent = newContent.substring(0, start) + replacement + newContent.substring(end)
+    offset += replacement.length - searchLen
+  }
+  
+  content.value = newContent
+  isModified.value = true
+  
+  const count = matchPositions.value.length
+  matchPositions.value = []
+  currentMatchIndex.value = -1
+  
+  statusMessage.value = `已替换 ${count} 处匹配`
 }
 
 const handleSettingsChange = async () => {
@@ -225,6 +406,8 @@ const handleDrop = async (e: DragEvent) => {
       <button class="toolbar-btn" @click="handleSaveFile">保存</button>
       <button class="toolbar-btn" @click="handleSaveAs">另存为</button>
       <div class="toolbar-divider"></div>
+      <button class="toolbar-btn" @click="toggleFindReplace">查找替换</button>
+      <div class="toolbar-divider"></div>
       <button class="toolbar-btn" @click="showSettings = true">设置</button>
     </div>
     
@@ -255,6 +438,54 @@ const handleDrop = async (e: DragEvent) => {
         <div class="editor-header">
           {{ currentFileName }}{{ isModified ? ' (已修改)' : '' }}
         </div>
+        
+        <div class="find-replace-panel" :class="{ open: showFindReplace }">
+          <div class="find-replace-header">
+            <span class="find-replace-title">查找与替换</span>
+            <button class="find-replace-close" @click="showFindReplace = false">✕</button>
+          </div>
+          <div class="find-replace-content">
+            <div class="find-row">
+              <input 
+                v-model="findText"
+                type="text"
+                class="find-input"
+                placeholder="查找内容..."
+                @input="performFind"
+                @keydown.enter="findNext"
+                @keydown.esc="showFindReplace = false"
+              />
+              <span class="find-result">{{ findResultText }}</span>
+              <div class="find-nav-btns">
+                <button class="find-nav-btn" @click="findPrevious" title="上一个">↑</button>
+                <button class="find-nav-btn" @click="findNext" title="下一个">↓</button>
+              </div>
+            </div>
+            <div class="find-row">
+              <input 
+                v-model="replaceText"
+                type="text"
+                class="find-input"
+                placeholder="替换内容..."
+                @keydown.enter="replaceCurrent"
+                @keydown.esc="showFindReplace = false"
+              />
+              <button class="replace-btn" @click="replaceCurrent">替换</button>
+              <button class="replace-btn" @click="replaceAll">全部替换</button>
+            </div>
+            <div class="find-options">
+              <label class="find-option">
+                <input type="checkbox" v-model="matchCase" @change="performFind" />
+                <span>区分大小写</span>
+              </label>
+              <label class="find-option">
+                <input type="checkbox" v-model="matchWholeWord" @change="performFind" />
+                <span>全词匹配</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        
         <div 
           class="editor-area"
           @dragover="handleDragOver"
@@ -262,6 +493,7 @@ const handleDrop = async (e: DragEvent) => {
           @drop="handleDrop"
         >
           <textarea 
+            ref="textareaRef"
             v-model="content"
             class="editor-textarea"
             placeholder="在此输入内容，或拖拽文件到此处打开..."
@@ -277,9 +509,13 @@ const handleDrop = async (e: DragEvent) => {
     <div class="status-bar">
       <span class="status-message">{{ statusMessage }}</span>
       <div class="status-info">
-        <span>字符: {{ charCount }}</span>
-        <span>行数: {{ lineCount }}</span>
-        <span>编码: UTF-8</span>
+        <span class="status-item" title="总字符数">总字符: {{ charCount }}</span>
+        <span class="status-item" title="中文字符数">中文: {{ chineseCharCount }}</span>
+        <span class="status-item" title="英文字符数">英文: {{ englishCharCount }}</span>
+        <span class="status-item" title="数字字符数">数字: {{ digitCount }}</span>
+        <span class="status-item" title="总行数">行数: {{ lineCount }}</span>
+        <span class="status-item" title="段落数">段落: {{ paragraphCount }}</span>
+        <span class="status-item">编码: UTF-8</span>
       </div>
     </div>
     

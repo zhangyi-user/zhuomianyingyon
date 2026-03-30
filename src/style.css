@@ -379,3 +379,153 @@ body {
   font-size: 48px;
   margin-bottom: 16px;
 }
+
+.find-replace-panel {
+  background-color: var(--bg-color);
+  border-bottom: 1px solid var(--border-color);
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+
+.find-replace-panel.open {
+  max-height: 200px;
+}
+
+.find-replace-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background-color: var(--hover-color);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.find-replace-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.find-replace-close {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text-color);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.find-replace-close:hover {
+  background-color: var(--border-color);
+}
+
+.find-replace-content {
+  padding: 12px;
+}
+
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.find-row:last-child {
+  margin-bottom: 0;
+}
+
+.find-input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-size: 13px;
+  min-width: 0;
+}
+
+.find-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+}
+
+.find-result {
+  font-size: 12px;
+  color: #888;
+  min-width: 60px;
+  text-align: center;
+}
+
+.find-nav-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.find-nav-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.find-nav-btn:hover {
+  background-color: var(--hover-color);
+  border-color: var(--primary-color);
+}
+
+.replace-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.replace-btn:hover {
+  background-color: var(--hover-color);
+  border-color: var(--primary-color);
+}
+
+.find-options {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.find-option {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.find-option input[type="checkbox"] {
+  cursor: pointer;
+}
+
+.status-item {
+  padding: 2px 8px;
+  border-right: 1px solid var(--border-color);
+}
+
+.status-item:last-child {
+  border-right: none;
+}
