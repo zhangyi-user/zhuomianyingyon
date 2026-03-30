@@ -379,3 +379,126 @@ body {
   font-size: 48px;
   margin-bottom: 16px;
 }
+
+/* 查找替换面板样式 */
+.search-panel {
+  padding: 12px;
+  background-color: var(--bg-color);
+  border-bottom: 1px solid var(--border-color);
+  display: none;
+}
+
+.search-panel.open {
+  display: block;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.search-input-group {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 60px 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-size: 14px;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+}
+
+.search-count {
+  position: absolute;
+  right: 12px;
+  font-size: 12px;
+  color: #888;
+  pointer-events: none;
+}
+
+.search-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.search-btn {
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.search-btn:hover:not(:disabled) {
+  background-color: var(--hover-color);
+  border-color: var(--primary-color);
+}
+
+.search-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.search-btn.primary {
+  background-color: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.search-btn.primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.search-options {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.search-option {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.search-option input[type="checkbox"] {
+  cursor: pointer;
+}
+
+.search-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+  color: var(--text-color);
+  border-radius: 4px;
+}
+
+.search-close:hover {
+  background-color: var(--hover-color);
+}
