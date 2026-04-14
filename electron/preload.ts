@@ -21,8 +21,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   
   settings: {
-    get: (): Promise<{ theme: string; fontSize: number }> => ipcRenderer.invoke('settings:get'),
-    set: (settings: { theme?: string; fontSize?: number }): Promise<{ theme: string; fontSize: number }> => 
+    get: (): Promise<{ theme: string; fontSize: number; autoSave: boolean; autoSaveInterval: number }> => 
+      ipcRenderer.invoke('settings:get'),
+    set: (settings: { theme?: string; fontSize?: number; autoSave?: boolean; autoSaveInterval?: number }): 
+      Promise<{ theme: string; fontSize: number; autoSave: boolean; autoSaveInterval: number }> => 
       ipcRenderer.invoke('settings:set', settings)
   },
   
@@ -34,5 +36,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
   
   data: {
     clearAll: (): Promise<boolean> => ipcRenderer.invoke('data:clearAll')
+  },
+  
+  versionHistory: {
+    save: (filePath: string, content: string): Promise<{ success: boolean; error?: string }> => 
+      ipcRenderer.invoke('versionHistory:save', filePath, content),
+    get: (filePath: string): Promise<Array<{ timestamp: number; content: string; preview: string }>> => 
+      ipcRenderer.invoke('versionHistory:get', filePath),
+    restore: (filePath: string, timestamp: number): Promise<{ success: boolean; content?: string; error?: string }> => 
+      ipcRenderer.invoke('versionHistory:restore', filePath, timestamp),
+    clear: (filePath: string): Promise<void> => 
+      ipcRenderer.invoke('versionHistory:clear', filePath)
   }
 })
