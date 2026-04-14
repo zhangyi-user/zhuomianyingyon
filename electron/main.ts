@@ -25,6 +25,14 @@ interface StoreSchema {
   windowState: WindowState
   settings: AppSettings
   recentFiles: RecentFile[]
+  favorites: FavoriteItem[]
+}
+
+interface FavoriteItem {
+  path: string
+  name: string
+  type: 'file' | 'folder'
+  order: number
 }
 
 const store = new Store<StoreSchema>({
@@ -38,7 +46,8 @@ const store = new Store<StoreSchema>({
       theme: 'light',
       fontSize: 14
     },
-    recentFiles: []
+    recentFiles: [],
+    favorites: []
   }
 })
 
@@ -267,5 +276,199 @@ ipcMain.handle('recentFiles:clear', () => {
 ipcMain.handle('data:clearAll', () => {
   store.set('settings', { theme: 'light', fontSize: 14 })
   store.set('recentFiles', [])
+  store.set('favorites', [])
   return true
+})
+
+ipcMain.handle('favorites:get', () => {
+  return store.get('favorites')
+})
+
+ipcMain.handle('favorites:add', (_event, item: Omit<FavoriteItem, 'order'>) => {
+  const favorites = store.get('favorites')
+  const existingIndex = favorites.findIndex(f => f.path === item.path)
+  
+  if (existingIndex >= 0) {
+    return { success: false, error: '该项目已在收藏夹中' }
+  }
+  
+  favorites.push({
+    ...item,
+    order: favorites.length
+  })
+  
+  store.set('favorites', favorites)
+  return { success: true, favorites }
+})
+
+ipcMain.handle('favorites:remove', (_event, path: string) => {
+  let favorites = store.get('favorites')
+  favorites = favorites.filter(f => f.path !== path)
+  favorites = favorites.map((f, index) => ({ ...f, order: index }))
+  store.set('favorites', favorites)
+  return { success: true, favorites }
+})
+
+ipcMain.handle('favorites:reorder', (_event, newOrder: FavoriteItem[]) => {
+  store.set('favorites', newOrder)
+  return { success: true, favorites: newOrder }
+})
+
+ipcMain.handle('dialog:openFolder', async () => {
+  const result = await dialog.showOpenDialog(mainWindow!, {
+    properties: ['openDirectory']
+  })
+
+  if (result.canceled || result.filePaths.length === 0) {
+    return null
+  }
+
+  return result.filePaths[0]
+})
+
+ipcMain.handle('export:pdf', async (_event, content: string, filePath: string) => {
+  try {
+    const result = await dialog.showSaveDialog(mainWindow!, {
+      defaultPath: filePath.replace(/\.[^/.]+$/, '') + '.pdf',
+      filters: [
+        { name: 'PDF 文件', extensions: ['pdf'] }
+      ]
+    })
+
+    if (result.canceled || !result.filePath) {
+      return { success: false, error: '用户取消' }
+    }
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <style>
+          body {
+            font-family: 'Microsoft YaHei', 'SimSun', sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            padding: 40px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+          }
+        </style>
+      </head>
+      <body>
+        <pre>${content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+      </body>
+      </html>
+    `
+
+    await mainWindow?.webContents.printToPDF({
+      pageSize: 'A4',
+      printBackground: true
+    }).then(async (data) => {
+      const fs = await import('fs/promises')
+      await fs.writeFile(result.filePath!, data)
+    })
+
+    return { success: true, filePath: result.filePath }
+  } catch (error) {
+    return { success: false, error: String(error) }
+  }
+})
+
+ipcMain.handle('export:html', async (_event, content: string, filePath: string) => {
+  try {
+    const result = await dialog.showSaveDialog(mainWindow!, {
+      defaultPath: filePath.replace(/\.[^/.]+$/, '') + '.html',
+      filters: [
+        { name: 'HTML 文件', extensions: ['html'] }
+      ]
+    })
+
+    if (result.canceled || !result.filePath) {
+      return { success: false, error: '用户取消' }
+    }
+
+    const htmlContent = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>导出文档</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Microsoft YaHei', sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 40px 20px;
+      line-height: 1.8;
+      color: #333;
+    }
+    pre {
+      background: #f5f5f5;
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    code {
+      font-family: 'Consolas', 'Monaco', monospace;
+      background: #f5f5f5;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+  <pre>${content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+</body>
+</html>`
+
+    const fs = await import('fs/promises')
+    await fs.writeFile(result.filePath!, htmlContent, 'utf-8')
+
+    return { success: true, filePath: result.filePath }
+  } catch (error) {
+    return { success: false, error: String(error) }
+  }
+})
+
+ipcMain.handle('export:markdown', async (_event, content: string, filePath: string) => {
+  try {
+    const result = await dialog.showSaveDialog(mainWindow!, {
+      defaultPath: filePath.replace(/\.[^/.]+$/, '') + '.md',
+      filters: [
+        { name: 'Markdown 文件', extensions: ['md'] }
+      ]
+    })
+
+    if (result.canceled || !result.filePath) {
+      return { success: false, error: '用户取消' }
+    }
+
+    const fs = await import('fs/promises')
+    await fs.writeFile(result.filePath!, content, 'utf-8')
+
+    return { success: true, filePath: result.filePath }
+  } catch (error) {
+    return { success: false, error: String(error) }
+  }
+})
+
+ipcMain.handle('clipboard:copy', async (_event, text: string) => {
+  try {
+    const { clipboard } = await import('electron')
+    clipboard.writeText(text)
+    return { success: true }
+  } catch (error) {
+    return { success: false, error: String(error) }
+  }
+})
+
+ipcMain.handle('share:generateLink', async (_event, content: string) => {
+  try {
+    const encoded = Buffer.from(content).toString('base64')
+    const link = `data:text/plain;base64,${encoded}`
+    return { success: true, link }
+  } catch (error) {
+    return { success: false, error: String(error) }
+  }
 })

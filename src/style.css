@@ -127,12 +127,100 @@ body {
 }
 
 .sidebar {
-  width: 200px;
+  width: 220px;
   background-color: var(--bg-color);
   border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.sidebar-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.sidebar-section:first-child {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.favorite-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.2s;
+  gap: 6px;
+  border: 2px solid transparent;
+}
+
+.favorite-item:hover {
+  background-color: var(--hover-color);
+}
+
+.favorite-item.dragging {
+  opacity: 0.5;
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.favorite-item.drag-over {
+  border-color: var(--primary-color);
+  background-color: rgba(74, 144, 217, 0.1);
+}
+
+.drag-handle {
+  font-size: 10px;
+  color: #888;
+  cursor: grab;
+  user-select: none;
+  padding: 0 2px;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.favorite-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.favorite-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.favorite-remove {
+  width: 18px;
+  height: 18px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 10px;
+  color: #888;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.favorite-item:hover .favorite-remove {
+  opacity: 1;
+}
+
+.favorite-remove:hover {
+  background-color: #e81123;
+  color: white;
 }
 
 .sidebar-header {
@@ -188,6 +276,47 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.editor-container.split-horizontal {
+  flex-direction: row;
+}
+
+.editor-container.split-vertical {
+  flex-direction: column;
+}
+
+.editor-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 2px solid transparent;
+  transition: border-color 0.2s;
+}
+
+.editor-panel.active {
+  border-color: var(--primary-color);
+}
+
+.editor-container.split-horizontal .editor-panel:first-child {
+  border-right: 1px solid var(--border-color);
+}
+
+.editor-container.split-vertical .editor-panel:first-child {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.active-indicator {
+  color: var(--primary-color);
+  font-size: 10px;
+  margin-left: 8px;
+}
+
+.toolbar-btn.active {
+  background-color: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
 }
 
 .editor-header {
@@ -363,6 +492,146 @@ body {
 .danger-btn:hover {
   background-color: #e81123;
   color: white;
+}
+
+.export-menu-container {
+  position: relative;
+}
+
+.export-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  background-color: var(--bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px var(--shadow-color);
+  min-width: 160px;
+  z-index: 100;
+  overflow: hidden;
+}
+
+.export-item {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  border: none;
+  background: transparent;
+  color: var(--text-color);
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background-color 0.15s;
+}
+
+.export-item:hover {
+  background-color: var(--hover-color);
+}
+
+.export-divider {
+  height: 1px;
+  background-color: var(--border-color);
+  margin: 4px 0;
+}
+
+.share-dialog-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.share-dialog {
+  background-color: var(--bg-color);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px var(--shadow-color);
+  width: 90%;
+  max-width: 500px;
+  overflow: hidden;
+}
+
+.share-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.share-dialog-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.share-dialog-close {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+  color: var(--text-color);
+  border-radius: 4px;
+}
+
+.share-dialog-close:hover {
+  background-color: var(--hover-color);
+}
+
+.share-dialog-content {
+  padding: 20px;
+}
+
+.share-hint {
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--text-color);
+}
+
+.share-link-container {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.share-link-input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-size: 13px;
+  font-family: 'Consolas', 'Monaco', monospace;
+}
+
+.share-copy-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  background-color: var(--primary-color);
+  color: white;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: opacity 0.2s;
+}
+
+.share-copy-btn:hover {
+  opacity: 0.9;
+}
+
+.share-warning {
+  font-size: 12px;
+  color: #e81123;
+  margin: 0;
 }
 
 .empty-state {
