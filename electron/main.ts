@@ -13,6 +13,8 @@ interface WindowState {
 interface AppSettings {
   theme: string
   fontSize: number
+  autoSaveEnabled: boolean
+  autoSaveInterval: number
 }
 
 interface RecentFile {
@@ -36,7 +38,9 @@ const store = new Store<StoreSchema>({
     },
     settings: {
       theme: 'light',
-      fontSize: 14
+      fontSize: 14,
+      autoSaveEnabled: true,
+      autoSaveInterval: 30000
     },
     recentFiles: []
   }
