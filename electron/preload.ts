@@ -34,5 +34,29 @@ contextBridge.exposeInMainWorld('electronAPI', {
   
   data: {
     clearAll: (): Promise<boolean> => ipcRenderer.invoke('data:clearAll')
+  },
+  
+  favorites: {
+    get: (): Promise<Array<{ path: string; name: string; type: 'file' | 'folder'; order: number }>> => 
+      ipcRenderer.invoke('favorites:get'),
+    add: (item: { path: string; name: string; type: 'file' | 'folder' }): Promise<{ success: boolean; error?: string; favorites?: any[] }> => 
+      ipcRenderer.invoke('favorites:add', item),
+    remove: (path: string): Promise<{ success: boolean; favorites: any[] }> => 
+      ipcRenderer.invoke('favorites:remove', path),
+    reorder: (fromIndex: number, toIndex: number): Promise<{ success: boolean; favorites: any[] }> => 
+      ipcRenderer.invoke('favorites:reorder', fromIndex, toIndex)
+  },
+  
+  clipboard: {
+    writeText: (text: string): Promise<void> => ipcRenderer.invoke('clipboard:writeText', text)
+  },
+  
+  export: {
+    toPDF: (content: string, fileName: string): Promise<{ success: boolean; error?: string }> => 
+      ipcRenderer.invoke('export:pdf', content, fileName),
+    toHTML: (content: string, fileName: string): Promise<{ success: boolean; error?: string }> => 
+      ipcRenderer.invoke('export:html', content, fileName),
+    toMarkdown: (content: string, fileName: string): Promise<{ success: boolean; error?: string }> => 
+      ipcRenderer.invoke('export:markdown', content, fileName)
   }
 })
