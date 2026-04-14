@@ -10,7 +10,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   
   dialog: {
     openFile: (): Promise<string | null> => ipcRenderer.invoke('dialog:openFile'),
-    saveFile: (): Promise<string | null> => ipcRenderer.invoke('dialog:saveFile')
+    saveFile: (): Promise<string | null> => ipcRenderer.invoke('dialog:saveFile'),
+    openFolder: (): Promise<string | null> => ipcRenderer.invoke('dialog:openFolder')
   },
   
   file: {
@@ -30,6 +31,26 @@ contextBridge.exposeInMainWorld('electronAPI', {
     get: (): Promise<Array<{ path: string; name: string; lastOpened: number }>> => 
       ipcRenderer.invoke('recentFiles:get'),
     clear: (): Promise<void> => ipcRenderer.invoke('recentFiles:clear')
+  },
+  
+  favorites: {
+    get: (): Promise<Array<{ path: string; name: string; isFolder: boolean; addedAt: number; order: number }>> => 
+      ipcRenderer.invoke('favorites:get'),
+    add: (item: { path: string; name: string; isFolder: boolean }): Promise<{ success: boolean; item?: any; error?: string }> => 
+      ipcRenderer.invoke('favorites:add', item),
+    remove: (path: string): Promise<{ success: boolean; error?: string }> => 
+      ipcRenderer.invoke('favorites:remove', path),
+    reorder: (favorites: Array<{ path: string; name: string; isFolder: boolean; addedAt: number; order: number }>): Promise<{ success: boolean }> => 
+      ipcRenderer.invoke('favorites:reorder', favorites),
+    clear: (): Promise<void> => ipcRenderer.invoke('favorites:clear')
+  },
+  
+  clipboard: {
+    write: (text: string): Promise<{ success: boolean }> => ipcRenderer.invoke('clipboard:write', text)
+  },
+  
+  shell: {
+    openExternal: (url: string): Promise<{ success: boolean }> => ipcRenderer.invoke('shell:openExternal', url)
   },
   
   data: {

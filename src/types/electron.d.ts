@@ -8,6 +8,7 @@ export interface ElectronAPI {
   dialog: {
     openFile: () => Promise<string | null>
     saveFile: () => Promise<string | null>
+    openFolder: () => Promise<string | null>
   }
   file: {
     read: (filePath: string) => Promise<{
@@ -29,6 +30,19 @@ export interface ElectronAPI {
     get: () => Promise<RecentFile[]>
     clear: () => Promise<void>
   }
+  favorites: {
+    get: () => Promise<FavoriteItem[]>
+    add: (item: { path: string; name: string; isFolder: boolean }) => Promise<{ success: boolean; item?: FavoriteItem; error?: string }>
+    remove: (path: string) => Promise<{ success: boolean; error?: string }>
+    reorder: (favorites: FavoriteItem[]) => Promise<{ success: boolean }>
+    clear: () => Promise<void>
+  }
+  clipboard: {
+    write: (text: string) => Promise<{ success: boolean }>
+  }
+  shell: {
+    openExternal: (url: string) => Promise<{ success: boolean }>
+  }
   data: {
     clearAll: () => Promise<boolean>
   }
@@ -43,6 +57,14 @@ export interface RecentFile {
   path: string
   name: string
   lastOpened: number
+}
+
+export interface FavoriteItem {
+  path: string
+  name: string
+  isFolder: boolean
+  addedAt: number
+  order: number
 }
 
 declare global {

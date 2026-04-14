@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, Tray, Menu, nativeImage } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, Tray, Menu, nativeImage, clipboard, shell } from 'electron'
 import { join } from 'path'
 import Store from 'electron-store'
 
@@ -21,10 +21,19 @@ interface RecentFile {
   lastOpened: number
 }
 
+interface FavoriteItem {
+  path: string
+  name: string
+  isFolder: boolean
+  addedAt: number
+  order: number
+}
+
 interface StoreSchema {
   windowState: WindowState
   settings: AppSettings
   recentFiles: RecentFile[]
+  favorites: FavoriteItem[]
 }
 
 const store = new Store<StoreSchema>({
@@ -38,7 +47,8 @@ const store = new Store<StoreSchema>({
       theme: 'light',
       fontSize: 14
     },
-    recentFiles: []
+    recentFiles: [],
+    favorites: []
   }
 })
 
@@ -267,5 +277,67 @@ ipcMain.handle('recentFiles:clear', () => {
 ipcMain.handle('data:clearAll', () => {
   store.set('settings', { theme: 'light', fontSize: 14 })
   store.set('recentFiles', [])
+  store.set('favorites', [])
   return true
+})
+
+ipcMain.handle('favorites:get', () => {
+  return store.get('favorites')
+})
+
+ipcMain.handle('favorites:add', async (_event, item: Omit<FavoriteItem, 'addedAt' | 'order'>) => {
+  const favorites = store.get('favorites')
+  const exists = favorites.find(f => f.path === item.path)
+  if (exists) {
+    return { success: false, error: '已存在于收藏夹' }
+  }
+  const newItem: FavoriteItem = {
+    ...item,
+    addedAt: Date.now(),
+    order: favorites.length
+  }
+  favorites.push(newItem)
+  store.set('favorites', favorites)
+  return { success: true, item: newItem }
+})
+
+ipcMain.handle('favorites:remove', (_event, path: string) => {
+  const favorites = store.get('favorites')
+  const index = favorites.findIndex(f => f.path === path)
+  if (index >= 0) {
+    favorites.splice(index, 1)
+    store.set('favorites', favorites)
+    return { success: true }
+  }
+  return { success: false, error: '未找到收藏项' }
+})
+
+ipcMain.handle('favorites:reorder', (_event, favorites: FavoriteItem[]) => {
+  store.set('favorites', favorites)
+  return { success: true }
+})
+
+ipcMain.handle('favorites:clear', () => {
+  store.set('favorites', [])
+  return []
+})
+
+ipcMain.handle('clipboard:write', (_event, text: string) => {
+  clipboard.writeText(text)
+  return { success: true }
+})
+
+ipcMain.handle('shell:openExternal', async (_event, url: string) => {
+  await shell.openExternal(url)
+  return { success: true }
+})
+
+ipcMain.handle('dialog:openFolder', async () => {
+  const result = await dialog.showOpenDialog(mainWindow!, {
+    properties: ['openDirectory']
+  })
+  if (result.canceled || result.filePaths.length === 0) {
+    return null
+  }
+  return result.filePaths[0]
 })
