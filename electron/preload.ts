@@ -21,8 +21,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   
   settings: {
-    get: (): Promise<{ theme: string; fontSize: number }> => ipcRenderer.invoke('settings:get'),
-    set: (settings: { theme?: string; fontSize?: number }): Promise<{ theme: string; fontSize: number }> => 
+    get: (): Promise<{ theme: string; fontSize: number; autoSaveEnabled: boolean; autoSaveInterval: number }> => ipcRenderer.invoke('settings:get'),
+    set: (settings: { theme?: string; fontSize?: number; autoSaveEnabled?: boolean; autoSaveInterval?: number }): Promise<{ theme: string; fontSize: number; autoSaveEnabled: boolean; autoSaveInterval: number }> => 
       ipcRenderer.invoke('settings:set', settings)
   },
   
