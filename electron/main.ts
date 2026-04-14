@@ -21,10 +21,18 @@ interface RecentFile {
   lastOpened: number
 }
 
+interface FavoriteItem {
+  path: string
+  name: string
+  type: 'file' | 'folder'
+  order: number
+}
+
 interface StoreSchema {
   windowState: WindowState
   settings: AppSettings
   recentFiles: RecentFile[]
+  favorites: FavoriteItem[]
 }
 
 const store = new Store<StoreSchema>({
@@ -38,7 +46,8 @@ const store = new Store<StoreSchema>({
       theme: 'light',
       fontSize: 14
     },
-    recentFiles: []
+    recentFiles: [],
+    favorites: []
   }
 })
 
@@ -267,5 +276,102 @@ ipcMain.handle('recentFiles:clear', () => {
 ipcMain.handle('data:clearAll', () => {
   store.set('settings', { theme: 'light', fontSize: 14 })
   store.set('recentFiles', [])
+  store.set('favorites', [])
   return true
+})
+
+ipcMain.handle('favorites:get', () => {
+  return store.get('favorites')
+})
+
+ipcMain.handle('favorites:add', (_event, item: Omit<FavoriteItem, 'order'>) => {
+  const favorites = store.get('favorites')
+  const existingIndex = favorites.findIndex(f => f.path === item.path)
+  
+  if (existingIndex >= 0) {
+    return { success: false, error: '该项目已在收藏夹中' }
+  }
+  
+  favorites.push({
+    ...item,
+    order: favorites.length
+  })
+  
+  store.set('favorites', favorites)
+  return { success: true, favorites }
+})
+
+ipcMain.handle('favorites:remove', (_event, path: string) => {
+  const favorites = store.get('favorites')
+  const filtered = favorites.filter(f => f.path !== path)
+  store.set('favorites', filtered)
+  return { success: true, favorites: filtered }
+})
+
+ipcMain.handle('favorites:reorder', (_event, fromIndex: number, toIndex: number) => {
+  const favorites = store.get('favorites')
+  const [item] = favorites.splice(fromIndex, 1)
+  favorites.splice(toIndex, 0, item)
+  favorites.forEach((f, i) => f.order = i)
+  store.set('favorites', favorites)
+  return { success: true, favorites }
+})
+
+ipcMain.handle('clipboard:writeText', async (_event, text: string) => {
+  const { clipboard } = await import('electron')
+  clipboard.writeText(text)
+})
+
+ipcMain.handle('export:pdf', async (_event, content: string, fileName: string) => {
+  try {
+    const fs = await import('fs/promises')
+    const pdfContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>${fileName}</title>
+  <style>
+    body { font-family: Arial, sans-serif; white-space: pre-wrap; padding: 20px; }
+  </style>
+</head>
+<body>${content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</body>
+</html>`
+    await fs.writeFile(fileName, pdfContent, 'utf-8')
+    return { success: true }
+  } catch (error) {
+    return { success: false, error: String(error) }
+  }
+})
+
+ipcMain.handle('export:html', async (_event, content: string, fileName: string) => {
+  try {
+    const fs = await import('fs/promises')
+    const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>${fileName}</title>
+  <style>
+    body { font-family: monospace; white-space: pre-wrap; background: #f5f5f5; padding: 20px; }
+  </style>
+</head>
+<body>${content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</body>
+</html>`
+    await fs.writeFile(fileName, htmlContent, 'utf-8')
+    return { success: true }
+  } catch (error) {
+    return { success: false, error: String(error) }
+  }
+})
+
+ipcMain.handle('export:markdown', async (_event, content: string, fileName: string) => {
+  try {
+    const fs = await import('fs/promises')
+    await fs.writeFile(fileName, content, 'utf-8')
+    return { success: true }
+  } catch (error) {
+    return { success: false, error: String(error) }
+  }
 })
