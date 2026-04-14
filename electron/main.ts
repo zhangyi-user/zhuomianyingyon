@@ -13,6 +13,8 @@ interface WindowState {
 interface AppSettings {
   theme: string
   fontSize: number
+  autoSave: boolean
+  autoSaveInterval: number
 }
 
 interface RecentFile {
@@ -21,10 +23,17 @@ interface RecentFile {
   lastOpened: number
 }
 
+interface VersionSnapshot {
+  timestamp: number
+  content: string
+  preview: string
+}
+
 interface StoreSchema {
   windowState: WindowState
   settings: AppSettings
   recentFiles: RecentFile[]
+  versionHistory: Record<string, VersionSnapshot[]>
 }
 
 const store = new Store<StoreSchema>({
@@ -36,9 +45,12 @@ const store = new Store<StoreSchema>({
     },
     settings: {
       theme: 'light',
-      fontSize: 14
+      fontSize: 14,
+      autoSave: true,
+      autoSaveInterval: 30000
     },
-    recentFiles: []
+    recentFiles: [],
+    versionHistory: {}
   }
 })
 
@@ -265,7 +277,60 @@ ipcMain.handle('recentFiles:clear', () => {
 })
 
 ipcMain.handle('data:clearAll', () => {
-  store.set('settings', { theme: 'light', fontSize: 14 })
+  store.set('settings', { theme: 'light', fontSize: 14, autoSave: true, autoSaveInterval: 30000 })
   store.set('recentFiles', [])
+  store.set('versionHistory', {})
   return true
+})
+
+ipcMain.handle('versionHistory:save', async (_event, filePath: string, content: string) => {
+  try {
+    const history = store.get('versionHistory')
+    if (!history[filePath]) {
+      history[filePath] = []
+    }
+    
+    const preview = content.substring(0, 100).replace(/\n/g, ' ')
+    
+    history[filePath].push({
+      timestamp: Date.now(),
+      content,
+      preview
+    })
+    
+    if (history[filePath].length > 50) {
+      history[filePath] = history[filePath].slice(-50)
+    }
+    
+    store.set('versionHistory', history)
+    return { success: true }
+  } catch (error) {
+    return { success: false, error: String(error) }
+  }
+})
+
+ipcMain.handle('versionHistory:get', async (_event, filePath: string) => {
+  const history = store.get('versionHistory')
+  return history[filePath] || []
+})
+
+ipcMain.handle('versionHistory:restore', async (_event, filePath: string, timestamp: number) => {
+  try {
+    const history = store.get('versionHistory')
+    const snapshots = history[filePath] || []
+    const snapshot = snapshots.find(s => s.timestamp === timestamp)
+    
+    if (snapshot) {
+      return { success: true, content: snapshot.content }
+    }
+    return { success: false, error: 'Snapshot not found' }
+  } catch (error) {
+    return { success: false, error: String(error) }
+  }
+})
+
+ipcMain.handle('versionHistory:clear', async (_event, filePath: string) => {
+  const history = store.get('versionHistory')
+  delete history[filePath]
+  store.set('versionHistory', history)
 })
